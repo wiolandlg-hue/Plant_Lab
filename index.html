@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plant Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Manrope:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-label="Plant Lab"><span class="leaf-logo"></span></div>
+          <div>
+            <strong>Plant Lab</strong>
+            <small>Process simulator</small>
+          </div>
+        </div>
+
+        <nav class="side-nav" aria-label="Primary navigation">
+          <button class="nav-item active" type="button" data-view="simulator">
+            <span class="nav-icon">◎</span>
+            <span data-i18n="nav.simulator">Simulator</span>
+          </button>
+          <button class="nav-item" type="button" data-view="library">
+            <span class="nav-icon">▤</span>
+            <span data-i18n="nav.library">Process library</span>
+          </button>
+          <button class="nav-item" type="button" data-view="sources">
+            <span class="nav-icon">◇</span>
+            <span data-i18n="nav.sources">Sources</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <span class="status-dot"></span>
+          Model ready
+        </div>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Scenario 01</p>
+            <h1>Alternative protein process</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="help-toggle" id="helpToggle" type="button" aria-pressed="false" title="Toggle term definitions">
+              <span class="help-toggle-icon">?</span>
+              <span data-i18n="helpMode">Help</span>
+            </button>
+            <div class="language-toggle" aria-label="Language">
+              <button type="button" class="language-option active" data-lang="en">EN</button>
+              <button type="button" class="language-option" data-lang="fr">FR</button>
+            </div>
+            <button class="icon-button" id="resetBtn" title="Reset inputs" type="button">↻</button>
+            <button class="generate-button" id="generateBtn" type="button">
+              <span>Generate workflow</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="content-grid">
+          <section class="controls-panel" aria-label="Process inputs">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker" data-i18n="inputs">INPUTS</p>
+                <h2 data-i18n="factoryParams">Factory parameters</h2>
+              </div>
+              <button class="collapse-button" type="button" aria-label="Collapse inputs">−</button>
+            </div>
+
+            <form id="processForm">
+              <div class="field-group">
+                <label for="feedstock" data-i18n="rawMaterial" data-help="feedstock">Raw material</label>
+                <div class="select-wrap">
+                  <select id="feedstock" name="feedstock">
+                    <option value="pea">Yellow pea protein isolate</option>
+                    <option value="soy">Soy flour</option>
+                    <option value="oat">Oat protein concentrate</option>
+                    <option value="mycoprotein">Fungal mycoprotein substrate</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="route" data-i18n="productionRoute" data-help="route">Production route</label>
+                <div class="segmented" id="route">
+                  <button type="button" class="segment active" data-route="fermentation" data-i18n="fermentation" data-help="fermentation">Fermentation</button>
+                  <button type="button" class="segment" data-route="texturization" data-i18n="texturization" data-help="texturization">Texturization</button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="temperature" data-i18n="temperature" data-help="temperature">Temperature</label>
+                  <output id="temperatureOut">30°C</output>
+                </div>
+                <input id="temperature" name="temperature" type="range" min="20" max="45" value="30" />
+                <div class="range-labels"><span id="temperatureMinLabel">20°C</span><span id="temperatureMaxLabel">45°C</span></div>
+              </div>
+
+              <div class="field-group">
+                <div class="label-row">
+                  <label for="ph" data-i18n="processPh" data-help="ph">Process pH</label>
+                  <output id="phOut">6.2</output>
+                </div>
+                <input id="ph" name="ph" type="range" min="3" max="9" value="6.2" step="0.1" />
+                <div class="range-labels"><span>Acidic</span><span>Alkaline</span></div>
+              </div>
+
+              <div id="fermentationInputs">
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="substrate" data-i18n="substrate" data-help="substrate">Substrate</label>
+                    <div class="input-unit">
+                      <input id="substrate" name="substrate" type="number" min="10" max="150" value="40" />
+                      <span>g/L</span>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="dissolvedOxygen" data-i18n="dissolvedOxygen" data-help="dissolvedOxygen">Dissolved O₂</label>
+                    <div class="input-unit">
+                      <input id="dissolvedOxygen" name="dissolvedOxygen" type="number" min="10" max="100" value="30" />
+                      <span>%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="nitrogenSource" data-i18n="nitrogenSource" data-help="nitrogen">Nitrogen source</label>
+                    <div class="select-wrap">
+                      <select id="nitrogenSource">
+                        <option value="ammonium">Ammonium salts</option>
+                        <option value="urea">Urea</option>
+                        <option value="nitrate">Nitrate</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="residenceTime" data-i18n="residenceTime" data-help="residenceTime">Residence time</label>
+                    <div class="input-unit">
+                      <input id="residenceTime" name="residenceTime" type="number" min="4" max="72" value="18" />
+                      <span>h</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div id="texturizationInputs" hidden>
+                <div class="field-row">
+                  <div class="field-group">
+                    <label for="screwSpeed" data-i18n="screwSpeed" data-help="screwSpeed">Screw speed</label>
+                    <div class="input-unit">
+                      <input id="screwSpeed" name="screwSpeed" type="number" min="100" max="1000" value="400" />
+                      <span>rpm</span>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="barrelPressure" data-i18n="barrelPressure" data-help="barrelPressure">Barrel pressure</label>
+                    <div class="input-unit">
+                      <input id="barrelPressure" name="barrelPressure" type="number" min="5" max="100" value="30" />
+                      <span>bar</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="scale" data-i18n="batchScale" data-help="batchScale">Batch scale</label>
+                  <div class="input-unit">
+                    <input id="scale" name="scale" type="number" min="1" max="100" value="10" />
+                    <span>t</span>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label for="moisture" data-i18n="targetMoisture" data-help="moisture">Target moisture</label>
+                  <div class="input-unit">
+                    <input id="moisture" name="moisture" type="number" min="20" max="85" value="65" />
+                    <span>%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="processType" data-i18n="unitOperations" data-help="unitOperations">Unit operations</label>
+                <div class="process-select" id="processType">
+                  <label><input type="checkbox" value="heat" checked /> <span data-i18n="heatTreatment" data-help="heat">Heat treatment</span></label>
+                  <label><input type="checkbox" value="separation" checked /> <span data-i18n="separation" data-help="separation">Separation</span></label>
+                  <label><input type="checkbox" value="drying" checked /> <span data-i18n="drying" data-help="drying">Drying</span></label>
+                  <label><input type="checkbox" value="extrusion" /> <span data-i18n="extrusion" data-help="extrusion">Extrusion</span></label>
+                </div>
+              </div>
+            </form>
+          </section>
+
+          <section class="results-panel">
+            <div id="simulatorView" class="view active">
+              <div class="results-header">
+                <div>
+                  <p class="section-kicker" data-i18n="output">OUTPUT</p>
+                  <h2 data-i18n="generatedWorkflow">Generated process workflow</h2>
+                </div>
+                <div class="result-meta">
+                  <span id="workflowStatus" class="status-pill">Draft</span>
+                  <button class="icon-button" id="exportBtn" title="Export summary" type="button">⇩</button>
+                </div>
+              </div>
+
+              <div class="summary-strip">
+                <div>
+                  <span data-i18n="projectedYield" data-help="yield">Projected yield</span>
+                  <strong id="yieldValue">—</strong>
+                </div>
+                <div>
+                  <span data-i18n="proteinContent" data-help="protein">Protein content</span>
+                  <strong id="proteinValue">—</strong>
+                </div>
+                <div>
+                  <span data-i18n="batchTime" data-help="batchTime">Batch time</span>
+                  <strong id="timeValue">—</strong>
+                </div>
+              </div>
+
+              <div class="workflow-toolbar">
+                <div class="tabs" role="tablist">
+                  <button class="tab active" type="button" data-tab="workflow" data-i18n="workflow">Workflow</button>
+                  <button class="tab" type="button" data-tab="hypotheses" data-i18n="hypotheses">Hypotheses</button>
+                  <button class="tab" type="button" data-tab="improvements" data-i18n="improvements">Improvements</button>
+                  <button class="tab" type="button" data-tab="sources" data-i18n="sources">Sources</button>
+                </div>
+                <span id="stepCount">0 steps</span>
+              </div>
+
+              <div class="tab-content active" id="workflowTab">
+                <div class="workflow" id="workflow"></div>
+              </div>
+              <div class="tab-content" id="hypothesesTab">
+                <div class="detail-card" id="hypothesesDetail"></div>
+              </div>
+              <div class="tab-content" id="improvementsTab">
+                <div class="recommendations" id="recommendations"></div>
+              </div>
+              <div class="tab-content" id="sourcesTab">
+                <div class="sources-list" id="sourcesList"></div>
+              </div>
+            </div>
+
+            <div id="libraryView" class="view">
+              <div class="empty-view">
+                <p class="section-kicker">PROCESS LIBRARY</p>
+                <h2>Unit operation reference</h2>
+                <div class="library-grid" id="libraryGrid"></div>
+              </div>
+            </div>
+
+            <div id="sourcesView" class="view">
+              <div class="empty-view">
+                <p class="section-kicker">EVIDENCE</p>
+                <h2>Food process engineering sources</h2>
+                <div class="sources-list" id="allSources"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
+    <aside class="step-drawer" id="stepDrawer" aria-hidden="true">
+      <button class="drawer-close" id="drawerClose" type="button" aria-label="Close details">×</button>
+      <div id="drawerContent"></div>
+    </aside>
+
+    <script src="app.js"></script>
+  </body>
+</html>
