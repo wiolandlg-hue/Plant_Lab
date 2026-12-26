@@ -111,7 +111,10 @@ const translations = {
     "heatTreatment": "Heat treatment", "separation": "Separation", "drying": "Drying", "extrusion": "Extrusion"
     , "helpMode": "Help", "substrate": "Substrate concentration", "dissolvedOxygen": "Dissolved O₂",
     "nitrogenSource": "Nitrogen source", "residenceTime": "Residence time",
-    "screwSpeed": "Screw speed", "barrelPressure": "Barrel pressure"
+    "screwSpeed": "Screw speed", "barrelPressure": "Barrel pressure", "sensitivity": "Sensitivity",
+    "parameterImpact": "PARAMETER IMPACT", "yieldSensitivity": "Projected yield sensitivity",
+    "responseSurface": "RESPONSE SURFACE", "temperaturePhYield": "Temperature × pH × yield",
+    "lowerYield": "Lower yield", "higherYield": "Higher yield"
   },
   fr: {
     "nav.simulator": "Simulateur", "nav.library": "Bibliothèque des procédés", "nav.sources": "Sources",
@@ -130,7 +133,10 @@ const translations = {
     "heatTreatment": "Traitement thermique", "separation": "Séparation", "drying": "Séchage", "extrusion": "Extrusion"
     , "helpMode": "Aide", "substrate": "Concentration du substrat", "dissolvedOxygen": "O₂ dissous",
     "nitrogenSource": "Source d'azote", "residenceTime": "Temps de séjour",
-    "screwSpeed": "Vitesse de vis", "barrelPressure": "Pression du fourreau"
+    "screwSpeed": "Vitesse de vis", "barrelPressure": "Pression du fourreau", "sensitivity": "Sensibilité",
+    "parameterImpact": "IMPACT DES PARAMÈTRES", "yieldSensitivity": "Sensibilité du rendement projeté",
+    "responseSurface": "SURFACE DE RÉPONSE", "temperaturePhYield": "Température × pH × rendement",
+    "lowerYield": "Rendement faible", "higherYield": "Rendement élevé"
   }
 };
 
@@ -268,29 +274,36 @@ function getInputs() {
   };
 }
 
-function generateWorkflow() {
-  const input = getInputs();
+function calculateYieldFraction(input) {
   const stock = feedstocks[input.feedstock];
-  const tempPenalty = input.route === "fermentation"
-    ? Math.abs(input.temperature - 30) * 0.004
-    : Math.abs(input.temperature - 70) * 0.003;
-  const phPenalty = Math.abs(input.ph - (input.route === "fermentation" ? 6.2 : 7.0)) * 0.012;
+  const tempTarget = input.route === "fermentation" ? 30 : 70;
+  const phTarget = input.route === "fermentation" ? 6.2 : 7.0;
+  const tempPenalty = Math.abs(input.temperature - tempTarget) * (input.route === "fermentation" ? 0.004 : 0.003);
+  const phPenalty = Math.abs(input.ph - phTarget) * 0.012;
   const moistureAdjustment = (65 - input.moisture) * 0.001;
   const oxygenPenalty = input.route === "fermentation" ? Math.abs(input.dissolvedOxygen - 30) * 0.002 : 0;
   const residencePenalty = input.route === "fermentation" ? Math.abs(input.residenceTime - 18) * 0.004 : 0;
-  const substratePenalty = input.route === "fermentation"
-    ? Math.abs(input.substrate - 40) * 0.0004
-    : 0;
+  const substratePenalty = input.route === "fermentation" ? Math.abs(input.substrate - 40) * 0.0004 : 0;
   const nitrogenPenalty = input.route === "fermentation"
     ? ({ ammonium: 0, urea: 0.008, nitrate: 0.012 }[input.nitrogenSource] || 0)
     : 0;
-  const pressurePenalty = input.route === "texturization"
-    ? Math.abs(input.barrelPressure - 30) * 0.0005
-    : 0;
-  const shearPenalty = input.route === "texturization"
-    ? Math.max(0, 400 - input.screwSpeed) * 0.0001
-    : 0;
-  const yieldFraction = Math.max(0.55, stock.baseYield - tempPenalty - phPenalty + moistureAdjustment - oxygenPenalty - residencePenalty - substratePenalty - nitrogenPenalty - pressurePenalty - shearPenalty);
+  const pressurePenalty = input.route === "texturization" ? Math.abs(input.barrelPressure - 30) * 0.0005 : 0;
+  const shearPenalty = input.route === "texturization" ? Math.max(0, 400 - input.screwSpeed) * 0.0001 : 0;
+  return Math.max(0.55, stock.baseYield - tempPenalty - phPenalty + moistureAdjustment - oxygenPenalty - residencePenalty - substratePenalty - nitrogenPenalty - pressurePenalty - shearPenalty);
+}
+
+function generateWorkflow() {
+  const input = getInputs();
+  const stock = feedstocks[input.feedstock];
+  const yieldFraction = calculateYieldFraction(input);
+  const tempPenalty = Math.abs(input.temperature - (input.route === "fermentation" ? 30 : 70)) * (input.route === "fermentation" ? 0.004 : 0.003);
+  const phPenalty = Math.abs(input.ph - (input.route === "fermentation" ? 6.2 : 7.0)) * 0.012;
+  const oxygenPenalty = input.route === "fermentation" ? Math.abs(input.dissolvedOxygen - 30) * 0.002 : 0;
+  const residencePenalty = input.route === "fermentation" ? Math.abs(input.residenceTime - 18) * 0.004 : 0;
+  const substratePenalty = input.route === "fermentation" ? Math.abs(input.substrate - 40) * 0.0004 : 0;
+  const nitrogenPenalty = input.route === "fermentation" ? ({ ammonium: 0, urea: 0.008, nitrate: 0.012 }[input.nitrogenSource] || 0) : 0;
+  const pressurePenalty = input.route === "texturization" ? Math.abs(input.barrelPressure - 30) * 0.0005 : 0;
+  const shearPenalty = input.route === "texturization" ? Math.max(0, 400 - input.screwSpeed) * 0.0001 : 0;
   const yieldTonnes = input.scale * yieldFraction;
   const proteinOutput = yieldTonnes * (stock.protein / 100);
   const processPenalty = oxygenPenalty + residencePenalty + substratePenalty + nitrogenPenalty + pressurePenalty + shearPenalty;
@@ -474,6 +487,7 @@ function renderWorkflow() {
 
   renderHypotheses();
   renderRecommendations();
+  renderSensitivity();
   renderSources();
 }
 
@@ -617,6 +631,84 @@ function renderRecommendations() {
       <div class="impact"><span>${t("impact")}</span><strong>${item.impact}</strong></div>
     </article>
   `).join("");
+}
+
+function renderSensitivity() {
+  if (!generated) return;
+  const base = generated.input;
+  const oneAtATime = [];
+
+  const addSensitivity = (label, key, low, high) => {
+    const lowInput = { ...base, [key]: low };
+    const highInput = { ...base, [key]: high };
+    const delta = Math.abs(calculateYieldFraction(highInput) - calculateYieldFraction(lowInput)) * base.scale;
+    oneAtATime.push({ label, delta });
+  };
+
+  addSensitivity(language === "fr" ? "Température" : "Temperature", "temperature", base.route === "fermentation" ? 20 : 50, base.route === "fermentation" ? 45 : 90);
+  addSensitivity("pH", "ph", 4.5, 8.5);
+  addSensitivity(language === "fr" ? "Humidité" : "Moisture", "moisture", 20, 85);
+  if (base.route === "fermentation") {
+    addSensitivity(language === "fr" ? "Oxygène" : "Oxygen", "dissolvedOxygen", 10, 100);
+    addSensitivity(language === "fr" ? "Substrat" : "Substrate", "substrate", 10, 150);
+    addSensitivity(language === "fr" ? "Séjour" : "Residence", "residenceTime", 4, 72);
+  } else {
+    addSensitivity(language === "fr" ? "Vis" : "Screw", "screwSpeed", 100, 1000);
+    addSensitivity(language === "fr" ? "Pression" : "Pressure", "barrelPressure", 5, 100);
+  }
+
+  oneAtATime.sort((a, b) => b.delta - a.delta);
+  const maxDelta = Math.max(...oneAtATime.map(item => item.delta), 0.01);
+  document.getElementById("sensitivityChart").innerHTML = oneAtATime.map(item => `
+    <div class="sensitivity-row">
+      <span>${item.label}</span>
+      <div class="sensitivity-track"><div class="sensitivity-bar" style="width:${Math.max(3, item.delta / maxDelta * 100)}%"></div></div>
+      <span>${item.delta.toFixed(2)} t</span>
+    </div>
+  `).join("");
+
+  const svg = document.getElementById("responseSurface");
+  const tempMin = base.route === "fermentation" ? 20 : 50;
+  const tempMax = base.route === "fermentation" ? 45 : 90;
+  const phMin = 4;
+  const phMax = 9;
+  const cols = 7;
+  const rows = 7;
+  const left = 42;
+  const top = 18;
+  const plotWidth = 300;
+  const plotHeight = 210;
+  const cellWidth = plotWidth / cols;
+  const cellHeight = plotHeight / rows;
+  const values = [];
+
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const temperature = tempMin + (tempMax - tempMin) * col / (cols - 1);
+      const ph = phMax - (phMax - phMin) * row / (rows - 1);
+      values.push({ row, col, temperature, ph, yieldFraction: calculateYieldFraction({ ...base, temperature, ph }) });
+    }
+  }
+
+  const minYield = Math.min(...values.map(value => value.yieldFraction));
+  const maxYield = Math.max(...values.map(value => value.yieldFraction));
+  const cells = values.map(value => {
+    const normalized = maxYield === minYield ? 1 : (value.yieldFraction - minYield) / (maxYield - minYield);
+    const red = Math.round(223 + (234 - 223) * normalized);
+    const green = Math.round(247 - (247 - 119) * normalized);
+    const blue = Math.round(230 - (230 - 27) * normalized);
+    return `<rect x="${left + value.col * cellWidth}" y="${top + value.row * cellHeight}" width="${cellWidth + 0.5}" height="${cellHeight + 0.5}" fill="rgb(${red},${green},${blue})"><title>${value.temperature.toFixed(0)}°C, pH ${value.ph.toFixed(1)}: ${(value.yieldFraction * base.scale).toFixed(2)} t</title></rect>`;
+  }).join("");
+
+  const xLabels = [0, 3, 6].map(col => {
+    const value = tempMin + (tempMax - tempMin) * col / (cols - 1);
+    return `<text x="${left + col * cellWidth + cellWidth / 2}" y="248" text-anchor="middle" fill="#68766f" font-size="9">${value.toFixed(0)}°C</text>`;
+  }).join("");
+  const yLabels = [0, 3, 6].map(row => {
+    const value = phMax - (phMax - phMin) * row / (rows - 1);
+    return `<text x="34" y="${top + row * cellHeight + cellHeight / 2 + 3}" text-anchor="end" fill="#68766f" font-size="9">${value.toFixed(1)}</text>`;
+  }).join("");
+  svg.innerHTML = `${cells}<text x="${left + plotWidth / 2}" y="258" text-anchor="middle" fill="#025292" font-size="9">${language === "fr" ? "Température" : "Temperature"}</text>${xLabels}${yLabels}`;
 }
 
 function renderHypotheses() {

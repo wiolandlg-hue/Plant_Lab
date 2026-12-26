@@ -232,6 +232,7 @@
                   <button class="tab active" type="button" data-tab="workflow" data-i18n="workflow">Workflow</button>
                   <button class="tab" type="button" data-tab="hypotheses" data-i18n="hypotheses">Hypotheses</button>
                   <button class="tab" type="button" data-tab="improvements" data-i18n="improvements">Improvements</button>
+                  <button class="tab" type="button" data-tab="sensitivity" data-i18n="sensitivity">Sensitivity</button>
                   <button class="tab" type="button" data-tab="sources" data-i18n="sources">Sources</button>
                 </div>
                 <span id="stepCount">0 steps</span>
@@ -245,6 +246,29 @@
               </div>
               <div class="tab-content" id="improvementsTab">
                 <div class="recommendations" id="recommendations"></div>
+              </div>
+              <div class="tab-content" id="sensitivityTab">
+                <div class="sensitivity-layout">
+                  <section class="sensitivity-panel">
+                    <div class="panel-heading compact">
+                      <div>
+                        <p class="section-kicker" data-i18n="parameterImpact">PARAMETER IMPACT</p>
+                        <h3 data-i18n="yieldSensitivity">Projected yield sensitivity</h3>
+                      </div>
+                    </div>
+                    <div class="sensitivity-chart" id="sensitivityChart"></div>
+                  </section>
+                  <section class="sensitivity-panel">
+                    <div class="panel-heading compact">
+                      <div>
+                        <p class="section-kicker" data-i18n="responseSurface">RESPONSE SURFACE</p>
+                        <h3 data-i18n="temperaturePhYield">Temperature × pH × yield</h3>
+                      </div>
+                    </div>
+                    <svg id="responseSurface" class="response-surface" viewBox="0 0 360 260" role="img"></svg>
+                    <div class="surface-legend"><span data-i18n="lowerYield">Lower yield</span><span data-i18n="higherYield">Higher yield</span></div>
+                  </section>
+                </div>
               </div>
               <div class="tab-content" id="sourcesTab">
                 <div class="sources-list" id="sourcesList"></div>
