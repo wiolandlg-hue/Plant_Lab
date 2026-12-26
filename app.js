@@ -276,14 +276,28 @@ function generateWorkflow() {
     : Math.abs(input.temperature - 70) * 0.003;
   const phPenalty = Math.abs(input.ph - (input.route === "fermentation" ? 6.2 : 7.0)) * 0.012;
   const moistureAdjustment = (65 - input.moisture) * 0.001;
-  const oxygenPenalty = input.route === "fermentation" ? Math.max(0, 30 - input.dissolvedOxygen) * 0.002 : 0;
-  const residencePenalty = input.route === "fermentation" ? Math.max(0, 18 - input.residenceTime) * 0.004 : 0;
-  const shearPenalty = input.route === "texturization" ? Math.max(0, 400 - input.screwSpeed) * 0.0001 : 0;
-  const yieldFraction = Math.max(0.55, stock.baseYield - tempPenalty - phPenalty + moistureAdjustment - oxygenPenalty - residencePenalty - shearPenalty);
+  const oxygenPenalty = input.route === "fermentation" ? Math.abs(input.dissolvedOxygen - 30) * 0.002 : 0;
+  const residencePenalty = input.route === "fermentation" ? Math.abs(input.residenceTime - 18) * 0.004 : 0;
+  const substratePenalty = input.route === "fermentation"
+    ? Math.abs(input.substrate - 40) * 0.0004
+    : 0;
+  const nitrogenPenalty = input.route === "fermentation"
+    ? ({ ammonium: 0, urea: 0.008, nitrate: 0.012 }[input.nitrogenSource] || 0)
+    : 0;
+  const pressurePenalty = input.route === "texturization"
+    ? Math.abs(input.barrelPressure - 30) * 0.0005
+    : 0;
+  const shearPenalty = input.route === "texturization"
+    ? Math.max(0, 400 - input.screwSpeed) * 0.0001
+    : 0;
+  const yieldFraction = Math.max(0.55, stock.baseYield - tempPenalty - phPenalty + moistureAdjustment - oxygenPenalty - residencePenalty - substratePenalty - nitrogenPenalty - pressurePenalty - shearPenalty);
   const yieldTonnes = input.scale * yieldFraction;
   const proteinOutput = yieldTonnes * (stock.protein / 100);
-  const proteinPercent = Math.max(20, Math.min(88, stock.protein - phPenalty * 100 - tempPenalty * 100));
-  const baseTime = input.route === "fermentation" ? 18 : 10;
+  const processPenalty = oxygenPenalty + residencePenalty + substratePenalty + nitrogenPenalty + pressurePenalty + shearPenalty;
+  const proteinPercent = Math.max(20, Math.min(88, stock.protein - phPenalty * 100 - tempPenalty * 100 - processPenalty * 100));
+  const baseTime = input.route === "fermentation"
+    ? input.residenceTime
+    : 10;
   const operationTime = input.operations.length * 2.5;
   const totalHours = Math.round(baseTime + operationTime + (input.scale > 20 ? 4 : 0));
 
@@ -312,7 +326,10 @@ function generateWorkflow() {
       values: [
         ["Set pH", input.ph.toFixed(1)],
         ["Temperature", `${input.temperature}°C`],
-        ["Route", getRouteName(input.route)]
+        ["Route", getRouteName(input.route)],
+        ...(input.route === "fermentation"
+          ? [["Nitrogen", input.nitrogenSource]]
+          : [])
       ],
       sourceIndex: 0
     }
@@ -343,7 +360,8 @@ function generateWorkflow() {
         ["Residence", `${input.residenceTime} h`],
         ["Temperature", `${input.temperature}°C`],
         ["Dissolved O₂", `${input.dissolvedOxygen}%`],
-        ["Substrate", `${input.substrate} g/L`]
+        ["Substrate", `${input.substrate} g/L`],
+        ["Nitrogen", input.nitrogenSource]
       ],
       sourceIndex: 0
     });
@@ -420,10 +438,19 @@ function getStepHelpKey(title) {
   return "unitOperations";
 }
 
+function markWorkflowDirty() {
+  if (!generated) return;
+  const status = document.getElementById("workflowStatus");
+  status.textContent = language === "fr" ? "À générer" : "Unsaved changes";
+  status.style.background = "#fbe5d2";
+  status.style.color = "#b85d18";
+}
+
 function renderWorkflow() {
   if (!generated) return;
   document.getElementById("workflowStatus").textContent = t("generated");
-  document.getElementById("workflowStatus").style.background = "#dfe9d7";
+  document.getElementById("workflowStatus").style.background = "#dfeaf3";
+  document.getElementById("workflowStatus").style.color = "#025292";
   document.getElementById("yieldValue").textContent = `${generated.yieldTonnes.toFixed(2)} t`;
   document.getElementById("proteinValue").textContent = `${generated.proteinPercent.toFixed(1)}%`;
   document.getElementById("timeValue").textContent = `${generated.totalHours} h`;
@@ -634,6 +661,9 @@ document.getElementById("ph").addEventListener("input", event => {
   document.getElementById("phOut").textContent = Number(event.target.value).toFixed(1);
 });
 
+document.getElementById("processForm").addEventListener("input", markWorkflowDirty);
+document.getElementById("processForm").addEventListener("change", markWorkflowDirty);
+
 document.querySelectorAll(".segment").forEach(button => {
   button.addEventListener("click", () => {
     document.querySelectorAll(".segment").forEach(item => item.classList.remove("active"));
@@ -649,6 +679,7 @@ document.querySelectorAll(".segment").forEach(button => {
     document.getElementById("temperatureOut").textContent = fermentation ? "30°C" : "70°C";
     document.getElementById("ph").value = fermentation ? "6.2" : "7.0";
     document.getElementById("phOut").textContent = fermentation ? "6.2" : "7.0";
+    markWorkflowDirty();
   });
 });
 
